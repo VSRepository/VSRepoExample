@@ -9,6 +9,7 @@ import { Transactional } from "@vsrepo/nestjs";
 import { SearchBookQueryDto } from "./dto/search-book-query.dto.js";
 import { Genre } from "./entities/genre.entity.js";
 import { GenreRepository } from "./repositories/genre.repository.js";
+import { Author } from "../author/entities/author.entity.js";
 
 @Injectable()
 export class BookService {
@@ -31,10 +32,10 @@ export class BookService {
         const existingGenres = await this.genreRepository.findGenresByNameIn(names);
         const existingGenresNames = new Set(existingGenres.map(genre => genre.name));
 
-        const notExistingGenres: { name: string }[] = [];
+        const notExistingGenres: Genre[] = [];
 
         for (const genre of names) {
-            if (!existingGenresNames.has(genre)) notExistingGenres.push({ name: genre });
+            if (!existingGenresNames.has(genre)) notExistingGenres.push(new Genre(genre));
         }
 
         const newGenres = await this.genreRepository.createManyReturning(notExistingGenres);
@@ -49,7 +50,11 @@ export class BookService {
 
         const genres = await this.persistManyGenresByName(dto.genres);
 
-        const book: DeepPartial<Book> = { ...dto, genres };
+        const book: DeepPartial<Book> = {
+            ...dto,
+            author: this.bookRepository.getDbClient().getReference(Author, dto.authorId, { wrapped: true }),
+            genres,
+        };
 
         return await this.bookRepository.save(book, { relations: { genres: true, author: true } });
     }
@@ -65,7 +70,7 @@ export class BookService {
     }: SearchBookQueryDto): Promise<Book[]> {
         const where: VSRepoWhere<Book> = { author: { _with: { deletedAt: null } } };
 
-        if (authorId) where.authorId = authorId;
+        if (authorId) where.author!._with!.id = authorId;
         if (genre) where.genres = { _some: { name: genre } };
         if (isbn) where.isbn = isbn;
         if (publicationDate) where.publicationDate = publicationDate;
@@ -101,6 +106,8 @@ export class BookService {
         const genres = dto.genres && (await this.persistManyGenresByName(dto.genres));
 
         const bookData: DeepPartial<Book> = { ...dto, genres };
+        if (dto.authorId)
+            bookData.author = this.bookRepository.getDbClient().getReference(Author, dto.authorId, { wrapped: true });
 
         return await this.bookRepository.patch(id, bookData, { relations: { author: true, genres: true } });
     }

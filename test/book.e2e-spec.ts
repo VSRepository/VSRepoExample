@@ -1,4 +1,7 @@
 import request from "supertest";
+import { Author } from "../src/modules/author/entities/author.entity.js";
+import { Book } from "../src/modules/book/entities/book.entity.js";
+import { Genre } from "../src/modules/book/entities/genre.entity.js";
 import { clearDatabase, createTestApp, type TestApp } from "./utils/create-test-app.js";
 import { createAuthor, createBook, NON_EXISTENT_ID } from "./utils/factories.js";
 
@@ -19,12 +22,12 @@ describe("Book (e2e)", () => {
     });
 
     afterAll(async () => {
-        await clearDatabase(testApp.prisma);
+        await clearDatabase(testApp.em);
         await testApp.app.close();
     });
 
     beforeEach(async () => {
-        await clearDatabase(testApp.prisma);
+        await clearDatabase(testApp.em);
         authorId = (await createAuthor(testApp.app)).id;
     });
 
@@ -48,18 +51,14 @@ describe("Book (e2e)", () => {
                 subtitle: "A novel",
                 description: "A classic",
                 isbn: ISBN_A_NORMALIZED,
-                authorId,
                 author: { id: authorId, name: "Machado de Assis" },
             });
             expect(new Date(res.body.publicationDate).toISOString()).toBe("1899-01-01T00:00:00.000Z");
             expect(res.body.genres.map((g: { name: string }) => g.name).sort()).toEqual(["Classic", "Romance"]);
 
-            const saved = await testApp.prisma.book.findUnique({
-                where: { id: res.body.id },
-                include: { genres: true },
-            });
+            const saved = await testApp.em.findOne(Book, { id: res.body.id }, { populate: ["genres"] });
             expect(saved?.isbn).toBe(ISBN_A_NORMALIZED);
-            expect(saved?.genres).toHaveLength(2);
+            expect(saved?.genres.getItems()).toHaveLength(2);
         });
 
         it("creates a book with only the required fields", async () => {
@@ -87,7 +86,7 @@ describe("Book (e2e)", () => {
                 .expect(201);
 
             expect(res.body.genres.map((g: { name: string }) => g.name).sort()).toEqual(["Drama", "Romance"]);
-            expect(await testApp.prisma.genre.count()).toBe(2);
+            expect(await testApp.em.count(Genre, {})).toBe(2);
         });
 
         it("returns 409 when the ISBN is already used (even with different formatting)", async () => {
@@ -102,7 +101,7 @@ describe("Book (e2e)", () => {
                 statusCode: 409,
                 message: "There is already a book with this ISBN",
             });
-            expect(await testApp.prisma.book.count()).toBe(1);
+            expect(await testApp.em.count(Book, {})).toBe(1);
         });
 
         it("returns 404 when the author does not exist and does not persist anything", async () => {
@@ -112,8 +111,8 @@ describe("Book (e2e)", () => {
                 .expect(404);
 
             expect(res.body.message).toBe("There is no author with the provided ID");
-            expect(await testApp.prisma.book.count()).toBe(0);
-            expect(await testApp.prisma.genre.count()).toBe(0);
+            expect(await testApp.em.count(Book, {})).toBe(0);
+            expect(await testApp.em.count(Genre, {})).toBe(0);
         });
 
         it("rolls back the genres created in the request when the ISBN is rejected", async () => {
@@ -124,7 +123,7 @@ describe("Book (e2e)", () => {
                 .send({ title: "Dup", authorId, genres: ["Brand new genre"], isbn: ISBN_A })
                 .expect(409);
 
-            expect(await testApp.prisma.genre.findUnique({ where: { name: "Brand new genre" } })).toBeNull();
+            expect(await testApp.em.findOne(Genre, { name: "Brand new genre" })).toBeNull();
         });
 
         it.each([
@@ -146,7 +145,7 @@ describe("Book (e2e)", () => {
 
             await request(http).post("/book").send(payload).expect(400);
 
-            expect(await testApp.prisma.book.count()).toBe(0);
+            expect(await testApp.em.count(Book, {})).toBe(0);
         });
     });
 
@@ -298,8 +297,13 @@ describe("Book (e2e)", () => {
 
             expect(res.body.genres.map((g: { name: string }) => g.name).sort()).toEqual(["Classic", "Drama"]);
 
-            const saved = await testApp.prisma.book.findUnique({ where: { id: book.id }, include: { genres: true } });
-            expect(saved?.genres.map(g => g.name).sort()).toEqual(["Classic", "Drama"]);
+            const saved = await testApp.em.findOne(Book, { id: book.id }, { populate: ["genres"] });
+            expect(
+                saved?.genres
+                    .getItems()
+                    .map(g => g.name)
+                    .sort(),
+            ).toEqual(["Classic", "Drama"]);
         });
 
         it("moves the book to another author", async () => {
@@ -308,7 +312,7 @@ describe("Book (e2e)", () => {
 
             const res = await request(http).patch(`/book/${book.id}`).send({ authorId: other.id }).expect(200);
 
-            expect(res.body).toMatchObject({ authorId: other.id, author: { id: other.id } });
+            expect(res.body).toMatchObject({ author: { id: other.id } });
         });
 
         it("accepts the book's own ISBN again", async () => {
@@ -331,8 +335,8 @@ describe("Book (e2e)", () => {
 
             await request(http).patch(`/book/${book.id}`).send({ authorId: NON_EXISTENT_ID }).expect(404);
 
-            const saved = await testApp.prisma.book.findUnique({ where: { id: book.id } });
-            expect(saved?.authorId).toBe(authorId);
+            const saved = await testApp.em.findOne(Book, { id: book.id });
+            expect(saved?.author.id).toBe(authorId);
         });
 
         it("returns 404 when the book does not exist", async () => {
@@ -365,9 +369,9 @@ describe("Book (e2e)", () => {
 
             await request(http).delete(`/book/${book.id}`).expect(204);
 
-            expect(await testApp.prisma.book.findUnique({ where: { id: book.id } })).toBeNull();
-            expect(await testApp.prisma.author.findUnique({ where: { id: authorId } })).not.toBeNull();
-            expect(await testApp.prisma.genre.count()).toBe(1);
+            expect(await testApp.em.findOne(Book, { id: book.id })).toBeNull();
+            expect(await testApp.em.findOne(Author, { id: authorId })).not.toBeNull();
+            expect(await testApp.em.count(Genre, {})).toBe(1);
             await request(http).get(`/book/${book.id}`).expect(404);
         });
 
