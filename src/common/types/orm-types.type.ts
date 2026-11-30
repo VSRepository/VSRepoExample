@@ -1,4 +1,4 @@
-import { Prisma7OrmTypes } from "@vsrepo/prisma7-adapter";
-import { PrismaClient } from "../../generated/prisma/client.js";
+import { EntityManager } from "@mikro-orm/sqlite";
+import { MikroOrmTypes } from "@vsrepo/mikro-orm-adapter";
 
-export type OrmTypes = Prisma7OrmTypes<PrismaClient>;
+export type OrmTypes = MikroOrmTypes<EntityManager>;

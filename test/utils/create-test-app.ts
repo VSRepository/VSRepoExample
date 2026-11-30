@@ -1,11 +1,14 @@
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
+import { SqlEntityManager, MikroORM } from "@mikro-orm/sqlite";
 import { AppModule } from "../../src/app.module.js";
-import { PrismaService } from "../../src/infra/prisma/prisma.service.js";
+import { Author } from "../../src/modules/author/entities/author.entity.js";
+import { Book } from "../../src/modules/book/entities/book.entity.js";
+import { Genre } from "../../src/modules/book/entities/genre.entity.js";
 
 export interface TestApp {
     app: INestApplication;
-    prisma: PrismaService;
+    em: SqlEntityManager;
 }
 
 export async function createTestApp(): Promise<TestApp> {
@@ -19,14 +22,17 @@ export async function createTestApp(): Promise<TestApp> {
     const app = moduleRef.createNestApplication();
     await app.init();
 
-    return { app, prisma: app.get(PrismaService) };
+    const orm = app.get(MikroORM);
+    await orm.schema.refresh();
+
+    return { app, em: orm.em.fork() };
 }
 
-/**
- * Empties every data table. The schema (and the migrations table) is left untouched.
- */
-export async function clearDatabase(prisma: PrismaService): Promise<void> {
-    await prisma.book.deleteMany(); // also removes the _BookToGenre rows (ON DELETE CASCADE)
-    await prisma.genre.deleteMany();
-    await prisma.author.deleteMany();
+/** Empties every data table while preserving the schema. */
+export async function clearDatabase(em: SqlEntityManager): Promise<void> {
+    em.clear();
+    await em.nativeDelete(Book, {});
+    await em.nativeDelete(Genre, {});
+    await em.nativeDelete(Author, {});
+    em.clear();
 }

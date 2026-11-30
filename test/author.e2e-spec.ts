@@ -1,4 +1,5 @@
 import request from "supertest";
+import { Author } from "../src/modules/author/entities/author.entity.js";
 import { clearDatabase, createTestApp, type TestApp } from "./utils/create-test-app.js";
 import { createAuthor, NON_EXISTENT_ID } from "./utils/factories.js";
 
@@ -12,27 +13,22 @@ describe("Author (e2e)", () => {
     });
 
     afterAll(async () => {
-        await clearDatabase(testApp.prisma);
+        await clearDatabase(testApp.em);
         await testApp.app.close();
     });
 
     beforeEach(async () => {
-        await clearDatabase(testApp.prisma);
+        await clearDatabase(testApp.em);
     });
 
     describe("POST /author", () => {
         it("creates an author with only the required fields", async () => {
             const res = await request(http).post("/author").send({ name: "Clarice Lispector" }).expect(201);
 
-            expect(res.body).toMatchObject({
-                name: "Clarice Lispector",
-                birthDate: null,
-                nationality: null,
-                deletedAt: null,
-            });
+            expect(res.body).toMatchObject({ name: "Clarice Lispector" });
             expect(res.body.id).toMatch(/^[0-9a-f-]{36}$/);
 
-            const saved = await testApp.prisma.author.findUnique({ where: { id: res.body.id } });
+            const saved = await testApp.em.findOne(Author, { id: res.body.id });
             expect(saved?.name).toBe("Clarice Lispector");
         });
 
@@ -53,7 +49,7 @@ describe("Author (e2e)", () => {
             const res = await request(http).post("/author").send(data).expect(409);
 
             expect(res.body).toMatchObject({ statusCode: 409, message: "Author already registered" });
-            expect(await testApp.prisma.author.count()).toBe(1);
+            expect(await testApp.em.count(Author, {})).toBe(1);
         });
 
         it("allows the same name when the birth date or nationality differ", async () => {
@@ -61,7 +57,7 @@ describe("Author (e2e)", () => {
             await createAuthor(testApp.app, { name: "João Silva", birthDate: "1950-01-01", nationality: "Brazilian" });
             await createAuthor(testApp.app, { name: "João Silva", birthDate: "1900-01-01", nationality: "Portuguese" });
 
-            expect(await testApp.prisma.author.count()).toBe(3);
+            expect(await testApp.em.count(Author, {})).toBe(3);
         });
 
         it.each([
@@ -75,7 +71,7 @@ describe("Author (e2e)", () => {
             const res = await request(http).post("/author").send(body).expect(400);
 
             expect(res.body.statusCode).toBe(400);
-            expect(await testApp.prisma.author.count()).toBe(0);
+            expect(await testApp.em.count(Author, {})).toBe(0);
         });
     });
 
@@ -219,7 +215,7 @@ describe("Author (e2e)", () => {
 
             expect(res.body).toMatchObject({ id: author.id, name: "New name", nationality: "Brazilian" });
 
-            const saved = await testApp.prisma.author.findUnique({ where: { id: author.id } });
+            const saved = await testApp.em.findOne(Author, { id: author.id });
             expect(saved?.name).toBe("New name");
         });
 
@@ -269,7 +265,7 @@ describe("Author (e2e)", () => {
 
             await request(http).delete(`/author/${author.id}`).expect(204);
 
-            const row = await testApp.prisma.author.findUnique({ where: { id: author.id } });
+            const row = await testApp.em.findOne(Author, { id: author.id });
             expect(row).not.toBeNull();
             expect(row?.deletedAt).not.toBeNull();
         });

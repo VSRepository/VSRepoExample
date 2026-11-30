@@ -2,12 +2,12 @@ import { Module } from "@nestjs/common";
 import { AuthorService } from "./author.service.js";
 import { AuthorController } from "./author.controller.js";
 import { VSRepositoryModule } from "@vsrepo/nestjs";
-import { Prisma7Adapter } from "@vsrepo/prisma7-adapter";
 import { Author } from "./entities/author.entity.js";
 import { AuthorRepository } from "./author.repository.js";
+import { MikroOrmAdapter } from "@vsrepo/mikro-orm-adapter";
 
 @Module({
-    imports: [VSRepositoryModule.forFeature<Prisma7Adapter<Author>>({ modelName: "author", pkName: "id" })],
+    imports: [VSRepositoryModule.forFeature<MikroOrmAdapter<Author>>({ entity: Author })],
     controllers: [AuthorController],
     providers: [AuthorService, AuthorRepository],
     exports: [AuthorService],

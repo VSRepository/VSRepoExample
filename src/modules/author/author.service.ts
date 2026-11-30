@@ -46,23 +46,23 @@ export class AuthorService {
         const qb = this.authorRepository
             .createRawQueryBuilder()
             .select("*")
-            .from("Author")
+            .from("author")
             .limit(perPage)
             .offset((page - 1) * perPage);
 
         switch (visibility) {
             case Visibility.ACTIVE:
-                qb.where("deletedAt is null");
+                qb.where("deleted_at is null");
                 break;
             case Visibility.REMOVED:
-                qb.where("deletedAt is not null");
+                qb.where("deleted_at is not null");
                 break;
         }
 
         if (name) qb.andWhere(VSSql.sql`name like ${"%" + name + "%"}`);
         if (nationality) qb.andWhere(VSSql.sql`nationality like ${"%" + nationality + "%"}`);
-        if (minBirthDate) qb.andWhere(VSSql.sql`birthDate >= ${minBirthDate}`);
-        if (maxBirthDate) qb.andWhere(VSSql.sql`birthDate <= ${maxBirthDate}`);
+        if (minBirthDate) qb.andWhere(VSSql.sql`birth_date >= ${minBirthDate}`);
+        if (maxBirthDate) qb.andWhere(VSSql.sql`birth_date <= ${maxBirthDate}`);
 
         return qb.execute<Author[]>();
 
