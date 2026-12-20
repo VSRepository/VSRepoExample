@@ -11,13 +11,8 @@ import { MikroOrmAdapter } from "@vsrepo/mikro-orm-adapter";
 
 @Module({
     imports: [
-<<<<<<< HEAD
         VSRepositoryModule.forFeature<MikroOrmAdapter<Book>>({ config: { entity: Book }, entityName: "Book" }),
         VSRepositoryModule.forFeature<MikroOrmAdapter<Genre>>({ config: { entity: Genre }, entityName: "Genre" }),
-=======
-        VSRepositoryModule.forFeature<MikroOrmAdapter<Book>>("Book", { entity: Book }),
-        VSRepositoryModule.forFeature<MikroOrmAdapter<Genre>>("Genre", { entity: Genre }),
->>>>>>> 0043f85d7022de7ce9f0067dba6bd9478af5cc08
         AuthorModule,
     ],
     controllers: [BookController],
