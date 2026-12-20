@@ -1,5 +1,5 @@
 import { ArgumentsHost, Catch, ExceptionFilter, Logger } from "@nestjs/common";
-import type { Response } from "express";
+import type { Request, Response } from "express";
 
 @Catch()
 export class UnknownExceptionFilter implements ExceptionFilter {
@@ -19,6 +19,7 @@ export class UnknownExceptionFilter implements ExceptionFilter {
             timestamp: new Date().toISOString(),
             path: request.url,
             message: "Internal Server Error",
+            error: "Internal Server Error",
         });
     }
 }

@@ -1,5 +1,6 @@
 import { ArgumentsHost, Catch, ExceptionFilter, Logger } from "@nestjs/common";
-import { Request, Response } from "express";
+import type { Request, Response } from "express";
+import { STATUS_CODES } from "http";
 import { AdapterErrorCode, VSRepoAdapterError } from "vsrepo";
 
 @Catch(VSRepoAdapterError)
@@ -28,6 +29,7 @@ export class VSRepoExceptionFilter implements ExceptionFilter {
             timestamp: new Date().toISOString(),
             path: request.url,
             message,
+            error: STATUS_CODES[status] ?? "Internal Server Error",
         });
     }
 }

@@ -1,146 +1,126 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# VSRepoExample
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+🇧🇷 [Leia em português](README.pt-BR.md)
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+Example project for [**VSRepository**](https://github.com/VSRepository/VSRepository), a repository pattern library for TypeScript that is ORM-agnostic and inspired by Spring Data JPA.
 
-## Description
+The example is a books API (NestJS) implemented **four times, once per branch**. The functionality is exactly the same; only the way the persistence layer is organized changes. That makes it easy to compare the approaches side by side.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+> ⚠️ **VSRepository is still under development.** Version 3 of the core is in the `dev` tag, as are the NestJS module and the MikroORM adapter. The API may change.
 
-## Project setup
+## The branches
 
-```bash
-$ bun install
-```
+| Branch                                                                                   | What it shows                                                                                                         |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| [`raw-prisma`](https://github.com/VSRepository/VSRepoExample/tree/raw-prisma)           | Prisma used directly in the services, the way ORMs are usually used. No repository layer.                             |
+| [`prisma-repo`](https://github.com/VSRepository/VSRepoExample/tree/prisma-repo)         | Repository architecture with hand-written repositories on top of Prisma, with its advantages and the boilerplate it brings. |
+| [`main`](https://github.com/VSRepository/VSRepoExample/tree/main)                       | The same repositories, now using **VSRepository** (Prisma 7 adapter).                                                 |
+| [`mikro-orm`](https://github.com/VSRepository/VSRepoExample/tree/mikro-orm)             | The same API using **MikroORM**, to show another adapter and the particularities of each ORM.                         |
 
-## Compile and run the project
+Suggested reading order: `raw-prisma` → `prisma-repo` → `main` → `mikro-orm`.
 
-```bash
-# development
-$ bun run start
+### Comparing the branches
 
-# watch mode
-$ bun run start:dev
+The e2e tests are the same in `raw-prisma`, `prisma-repo` and `main`, which shows that the behavior doesn't change, only the architecture.
 
-# production mode
-$ bun run start:prod
-```
+Good places to look in each branch:
 
-## Run tests
+- **`raw-prisma`:** `BookService.create` (transaction, `tx` passed by hand, Prisma queries inside the service) and `AuthorService.findAll` with manually built SQL.
+- **`prisma-repo`:** `book.repository.ts` and `author.repository.ts` (the `options?.tx ?? this.prisma` line repeated in every method).
+- **`main`:** `AuthorRepository` (`@EnableSoftDelete`), `@DynamicMethod`, `@QueryMethod`, `@Transactional()` in `BookService` and the query builder in `Book.findAll`.
+- **`mikro-orm`:** entities as classes with decorators (`Ref`, `Collection`), `getReference` in `BookService.create` and the `ToJsonInterceptor`.
 
-```bash
-# unit tests
-$ bun run test
+## Domain
 
-# e2e tests
-$ bun run test:e2e
+Three entities:
 
-# test coverage
-$ bun run test:cov
-```
+- **Author:** name, birth date and nationality. Has _soft-delete_ (`deletedAt`) and is unique by the combination of name + birth date + nationality.
+- **Book:** title, subtitle, description, ISBN (unique), publication date and author.
+- **Genre:** name (unique). N:N relation with Book.
 
-E2E tests run against the database configured by `TEST_DATABASE_URL` (for example `file:./test.db`), never against
-`DATABASE_URL`. The setup fails fast if `TEST_DATABASE_URL` is missing, points to the same database as `DATABASE_URL`,
-or if the test database does not have the Prisma migrations applied.
+### Endpoints
 
-Apply the migrations to the test database before running the suite (the tests never run migrations and never reset the
-schema):
+| Method   | Route                 | Description                                       |
+| -------- | --------------------- | ------------------------------------------------- |
+| `POST`   | `/author`             | Creates an author                                 |
+| `GET`    | `/author`             | Lists authors (filters and pagination)            |
+| `GET`    | `/author/:id`         | Gets an author                                    |
+| `PATCH`  | `/author/:id`         | Updates an author                                 |
+| `DELETE` | `/author/:id`         | Removes an author (soft-delete)                   |
+| `POST`   | `/author/:id/recover` | Restores a removed author                         |
+| `POST`   | `/book`               | Creates a book (creates the genres that don't exist yet) |
+| `GET`    | `/book`               | Lists books (filters and pagination)              |
+| `GET`    | `/book/:id`           | Gets a book                                       |
+| `PATCH`  | `/book/:id`           | Updates a book                                    |
+| `DELETE` | `/book/:id`           | Removes a book                                    |
 
-```bash
-$ DATABASE_URL="file:./test.db" bunx prisma migrate deploy
-$ bun run test:e2e
-```
+`GET /author` filters: `name`, `nationality`, `minBirthDate`, `maxBirthDate`, `visibility`, `page` and `perPage`.
+`GET /book` filters: `title`, `authorId`, `genre`, `isbn`, `publicationDate`, `page` and `perPage`.
 
-Each E2E test wipes the data tables, so `TEST_DATABASE_URL` must always point to a disposable database.
+The interactive documentation (Swagger) is available at `http://localhost:3000/api-docs` while the application is running.
 
-## Deployment
+## Stack
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+- [NestJS](https://nestjs.com/) + TypeScript
+- SQLite (via `better-sqlite3`)
+- [Prisma 7](https://www.prisma.io/) (`raw-prisma`, `prisma-repo` and `main` branches) and [MikroORM 7](https://mikro-orm.io/) (`mikro-orm` branch)
+- VSRepository: [`vsrepo`](https://github.com/VSRepository/VSRepository), [`@vsrepo/nestjs`](https://github.com/VSRepository/VSRepositoryNestJS), [`@vsrepo/prisma7-adapter`](https://github.com/VSRepository/VSRepoPrisma7Adapter) and [`@vsrepo/mikro-orm-adapter`](https://github.com/VSRepository/VSRepoMikroOrmAdapter)
+- [Vitest](https://vitest.dev/) for the e2e tests
+- [Bun](https://bun.sh/) as the package manager
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+## Running the project
 
 ```bash
-$ bun install -g @nestjs/mau
-$ mau deploy
+# 1. Pick the branch you want to look at
+git clone https://github.com/VSRepository/VSRepoExample.git
+cd VSRepoExample
+git checkout main   # or raw-prisma, prisma-repo, mikro-orm
+
+# 2. Install the dependencies
+bun install
+
+# 3. Set up the environment variables
+cp .env.example .env
+
+# 4. Generate the Prisma client (raw-prisma, prisma-repo and main branches)
+bunx prisma generate
+
+# 5. Create the database (raw-prisma, prisma-repo and main branches)
+bunx prisma migrate deploy
+
+# 6. Start the application
+bun run start:dev
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+> On the `mikro-orm` branch, steps 4 and 5 are not needed: it doesn't use Prisma, and the schema is created and updated by MikroORM when the application starts.
 
-## Observability
+### Environment variables
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
+| Variable            | Description                                                                          | `.env.example` default |
+| ------------------- | ------------------------------------------------------------------------------------ | ---------------------- |
+| `DATABASE_URL`      | SQLite database used by the application                                              | `file:./dev.db`        |
+| `TEST_DATABASE_URL` | SQLite database used by the e2e tests (**must be different** from `DATABASE_URL`)    | `file:./test.db`       |
+| `VS_LOG_LEVEL`      | VSRepository log level (`DEBUG`, `INFO`, `WARN`, `ERROR` or `NONE`)                  | `INFO`                 |
 
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-To add it to this project, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
+## Tests
 
 ```bash
-$ npx @nestjs/observe link
+bun run test:e2e
 ```
 
-It installs `@nestjs/observe`, wires it into `AppModule` and `main.ts`, and writes the app key and secret into `.env`, which every `nest start` script (`start`, `start:dev`, `start:debug`) then loads. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
+The e2e tests **wipe the data** of the database they run on. That's why they use `TEST_DATABASE_URL` and refuse to run if it is equal to `DATABASE_URL`.
 
-Or do it by hand:
+On the Prisma branches, apply the migrations to the test database before the first run:
 
 ```bash
-$ bun install @nestjs/observe
+DATABASE_URL="file:./test.db" bunx prisma migrate deploy
 ```
 
-Then follow the [setup guide](https://docs.nestjs.com/observability/sdk) - it takes a single import and an app key.
+On the `mikro-orm` branch this isn't necessary: the tests recreate the schema by themselves.
 
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+## Learn more
 
-## Resources
+- [VSRepository documentation](https://github.com/VSRepository/VSRepository/tree/main/docs)
+- [VSRepository repository](https://github.com/VSRepository/VSRepository)
 
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+Found a bug, have a question or a suggestion? Open an issue in the [VSRepository repository](https://github.com/VSRepository/VSRepository/issues). Feedback is very welcome, especially since the project is still under development.
