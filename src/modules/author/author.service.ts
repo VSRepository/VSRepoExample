@@ -59,10 +59,17 @@ export class AuthorService {
                 break;
         }
 
+<<<<<<< HEAD
         if (name) qb.andWhere(VSql.sql`name like ${"%" + name + "%"}`);
         if (nationality) qb.andWhere(VSql.sql`nationality like ${"%" + nationality + "%"}`);
         if (minBirthDate) qb.andWhere(VSql.sql`birth_date >= ${minBirthDate}`);
         if (maxBirthDate) qb.andWhere(VSql.sql`birth_date <= ${maxBirthDate}`);
+=======
+        if (name) qb.andWhere(VSSql.sql`name like ${"%" + name + "%"}`);
+        if (nationality) qb.andWhere(VSSql.sql`nationality like ${"%" + nationality + "%"}`);
+        if (minBirthDate) qb.andWhere(VSSql.sql`birth_date >= ${minBirthDate}`);
+        if (maxBirthDate) qb.andWhere(VSSql.sql`birth_date <= ${maxBirthDate}`);
+>>>>>>> 0043f85d7022de7ce9f0067dba6bd9478af5cc08
 
         return qb.execute<Author[]>();
 
