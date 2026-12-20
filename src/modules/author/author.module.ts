@@ -7,7 +7,7 @@ import { AuthorRepository } from "./author.repository.js";
 import { MikroOrmAdapter } from "@vsrepo/mikro-orm-adapter";
 
 @Module({
-    imports: [VSRepositoryModule.forFeature<MikroOrmAdapter<Author>>({ entity: Author })],
+    imports: [VSRepositoryModule.forFeature<MikroOrmAdapter<Author>>({ config: { entity: Author } })],
     controllers: [AuthorController],
     providers: [AuthorService, AuthorRepository],
     exports: [AuthorService],

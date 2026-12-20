@@ -4,7 +4,7 @@ import { UpdateAuthorDto } from "./dto/update-author.dto.js";
 import { AuthorRepository } from "./author.repository.js";
 import { Author } from "./entities/author.entity.js";
 import { SearchAuthorQueryDto } from "./dto/search-author-query.dto.js";
-import { VSSql } from "vsrepo";
+import { VSql } from "vsrepo";
 import { Visibility } from "../../common/enums/visibility.enum.js";
 
 @Injectable()
@@ -59,10 +59,10 @@ export class AuthorService {
                 break;
         }
 
-        if (name) qb.andWhere(VSSql.sql`name like ${"%" + name + "%"}`);
-        if (nationality) qb.andWhere(VSSql.sql`nationality like ${"%" + nationality + "%"}`);
-        if (minBirthDate) qb.andWhere(VSSql.sql`birth_date >= ${minBirthDate}`);
-        if (maxBirthDate) qb.andWhere(VSSql.sql`birth_date <= ${maxBirthDate}`);
+        if (name) qb.andWhere(VSql.sql`name like ${"%" + name + "%"}`);
+        if (nationality) qb.andWhere(VSql.sql`nationality like ${"%" + nationality + "%"}`);
+        if (minBirthDate) qb.andWhere(VSql.sql`birth_date >= ${minBirthDate}`);
+        if (maxBirthDate) qb.andWhere(VSql.sql`birth_date <= ${maxBirthDate}`);
 
         return qb.execute<Author[]>();
 
