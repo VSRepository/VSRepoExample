@@ -11,12 +11,18 @@ import { GenreRepository } from "./repositories/genre.repository.js";
 
 @Module({
     imports: [
-        VSRepositoryModule.forFeature<Prisma7Adapter<Book>>("Book", {
-            modelName: "book",
-            pkName: "id",
-            relations: { genres: { mode: "mtm", pk: "id", onUpdate: "set" } },
+        VSRepositoryModule.forFeature<Prisma7Adapter<Book>>({
+            config: {
+                modelName: "book",
+                pkName: "id",
+                relations: { genres: { mode: "mtm", pk: "id", onUpdate: "set" } },
+            },
+            entityName: "Book",
         }),
-        VSRepositoryModule.forFeature<Prisma7Adapter<Genre>>("Genre", { modelName: "genre", pkName: "id" }),
+        VSRepositoryModule.forFeature<Prisma7Adapter<Genre>>({
+            config: { modelName: "genre", pkName: "id" },
+            entityName: "Genre",
+        }),
         AuthorModule,
     ],
     controllers: [BookController],

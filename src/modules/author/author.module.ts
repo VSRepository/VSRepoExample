@@ -7,7 +7,7 @@ import { Author } from "./entities/author.entity.js";
 import { AuthorRepository } from "./author.repository.js";
 
 @Module({
-    imports: [VSRepositoryModule.forFeature<Prisma7Adapter<Author>>({ modelName: "author", pkName: "id" })],
+    imports: [VSRepositoryModule.forFeature<Prisma7Adapter<Author>>({ config: { modelName: "author", pkName: "id" } })],
     controllers: [AuthorController],
     providers: [AuthorService, AuthorRepository],
     exports: [AuthorService],
